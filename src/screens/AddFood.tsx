@@ -113,6 +113,7 @@ export function AddFood({ day, meal, asTab }: { day: string; meal?: Meal; asTab?
         keyExtractor={(p, i) => `${p.key}-${i}`}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: asTab ? 130 : 40 }}
         ListHeaderComponent={

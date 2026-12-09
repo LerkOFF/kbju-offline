@@ -105,7 +105,7 @@ export function Grams({ day, meal: meal0, product: p, entry }: { day: string; me
   };
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
       <Header title={entry ? 'Изменить запись' : 'Сколько съели'} onBack={nav.pop} />
       <Card style={{ gap: 6 }}>
         <Text style={{ color: t.ink, fontSize: 20, fontWeight: '900', lineHeight: 25 }}>{p.name}</Text>

@@ -2,18 +2,29 @@
   "expo": {
     "name": "КБЖУ.Оффлайн",
     "slug": "kbju-offline",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#fff6f8",
     "ios": {
       "bundleIdentifier": "online.kbju.offline",
-      "supportsTablet": false
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "icon": "./assets/icon-ios.png",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "ru",
+        "CFBundleLocalizations": [
+          "ru"
+        ]
+      }
     },
     "android": {
       "package": "online.kbju.offline",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#ec4f8b",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -246,18 +246,18 @@ function MealCard({ meal, index, items, dnd, dragId, onStart, onDrop, onAdd, onP
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: t.ink, fontSize: 18, fontWeight: '900' }}>{meal}</Text>
-          <Muted style={{ fontSize: 13 }}>{items.length ? `${fmt(sum)} ккал` : 'пока пусто'}</Muted>
+          {/* подпись вместо отдельного блока: высота карточек во время перетаскивания не меняется, и цель не уезжает из-под пальца */}
+          {!items.length && dragId !== null ? (
+            <Muted style={{ fontSize: 13, color: t.accent, fontWeight: '700' }}>отпустите здесь</Muted>
+          ) : (
+            <Muted style={{ fontSize: 13 }}>{items.length ? `${fmt(sum)} ккал` : 'пока пусто'}</Muted>
+          )}
         </View>
         <IconButton name="plus" label={`Добавить в ${meal}`} bg={t.accent} color={t.accentInk} size={40} onPress={onAdd} />
       </Row>
       {items.map((e) => (
         <EntryRow key={e.id} e={e} dnd={dnd} dragging={dragId === e.id} onStart={onStart} onDrop={onDrop} />
       ))}
-      {!items.length && dragId !== null && (
-        <View style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.accent + '88', borderRadius: radius.row, paddingVertical: 14, alignItems: 'center' }}>
-          <Muted style={{ color: t.accent, fontWeight: '700' }}>Отпустите здесь</Muted>
-        </View>
-      )}
     </Animated.View>
   );
 }

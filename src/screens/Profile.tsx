@@ -91,7 +91,7 @@ export function Profile() {
   );
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 130 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 130 }}>
       <View>
         <H1>Норма</H1>
         <Muted style={{ fontWeight: '600' }}>Сколько калорий и БЖУ вам нужно в день</Muted>

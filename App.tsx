@@ -3,9 +3,10 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { FadeIn, FadeInDown, FadeInRight, FadeOutDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { ActivityIndicator, BackHandler, Keyboard, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeInDown, FadeInRight, FadeOutDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayKey, mealByTime } from './src/format';
 import { Nav, NavProvider, Route, Tab } from './src/nav';
@@ -95,6 +96,36 @@ function TabBar({ tab, onTab, onPlus }: { tab: Tab; onTab: (t: Tab) => void; onP
   );
 }
 
+// «Назад» свайпом от левого края, как в приложениях iPhone. На Android это делает системный жест (BackHandler)
+function EdgeBack({ enabled, onBack, children }: { enabled: boolean; onBack: () => void; children: React.ReactNode }) {
+  const { width } = useWindowDimensions();
+  const x = useSharedValue(0);
+  const pan = usePanGesture({
+    enabled: Platform.OS === 'ios' && enabled,
+    hitSlop: { left: 0, width: 24 },
+    activeOffsetX: 10,
+    failOffsetY: [-20, 20],
+    onUpdate: (e) => {
+      'worklet';
+      x.value = Math.max(0, e.translationX);
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      if (e.translationX > width * 0.33 || (e.velocityX > 700 && e.translationX > 40)) {
+        x.value = withTiming(width, { duration: 160 }, () => {
+          scheduleOnRN(onBack);
+        });
+      } else x.value = withSpring(0, { damping: 20, stiffness: 260 });
+    },
+  });
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View style={[{ flex: 1 }, style]}>{children}</Animated.View>
+    </GestureDetector>
+  );
+}
+
 function Shell() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -105,6 +136,18 @@ function Shell() {
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevDepth = useRef(0);
+  // Клавиатура закрывает низ экрана (окно во весь экран и на Android): подсказка «Вернуть» встаёт над ней.
+  // iOS присылает события до появления клавиатуры, Android только после
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb(e.endCoordinates.height));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const pop = useCallback(() => setStack((s) => s.slice(0, -1)), []);
   const showToast = useCallback((text: string, action?: Toast['action']) => {
@@ -176,7 +219,9 @@ function Shell() {
       <StatusBar style={fullScreen ? 'light' : 'auto'} />
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: fullScreen ? 0 : insets.top }}>
         <Animated.View key={key} entering={top && forward ? FadeInRight.duration(240) : FadeIn.duration(200)} style={{ flex: 1 }}>
-          {screen}
+          <EdgeBack enabled={!!top} onBack={pop}>
+            {screen}
+          </EdgeBack>
         </Animated.View>
         {!top && (
           <TabBar
@@ -197,7 +242,7 @@ function Shell() {
             entering={FadeInDown.springify().damping(16)}
             exiting={FadeOutDown.duration(180)}
             style={[
-              { position: 'absolute', left: 16, right: 16, bottom: (top ? 16 : 96) + Math.max(insets.bottom, 12), backgroundColor: t.ink, borderRadius: 22, paddingLeft: 18, paddingRight: 8, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10 },
+              { position: 'absolute', left: 16, right: 16, bottom: kb ? kb + 12 : (top ? 16 : 96) + Math.max(insets.bottom, 12), backgroundColor: t.ink, borderRadius: 22, paddingLeft: 18, paddingRight: 8, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10 },
               shadow(t, 1.5),
             ]}
           >

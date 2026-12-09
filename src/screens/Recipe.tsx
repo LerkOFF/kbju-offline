@@ -92,7 +92,7 @@ export function Recipe({ day, meal, draft, id, back }: { day: string; meal: Meal
     ]);
 
   return (
-    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
       <Header title={id ? 'Моё блюдо' : 'Новое блюдо'} onBack={nav.pop} />
 
       <Card>

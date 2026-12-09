@@ -58,7 +58,7 @@ export function CustomProduct({ day, meal, code: code0, draft: name0, id, back }
     ]);
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
       <Header title={id ? 'Мой продукт' : 'Свой продукт'} onBack={nav.pop} />
       {id ? null : code ? (
         <Muted>
