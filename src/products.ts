@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { userDb } from './userDb';
 
-export type Source = 'generic' | 'off' | 'custom';
+export type Source = 'generic' | 'off' | 'brand' | 'custom';
 
 export type Product = {
   key: string; // источник и id: off:123, custom:5
@@ -19,9 +19,9 @@ export type Product = {
   portion?: number; // вес порции, г, если у блюда указаны порции
 };
 
-type Row = Omit<Product, 'key' | 'source'> & { id: number; source: 'generic' | 'off' };
+type Row = Omit<Product, 'key' | 'source'> & { id: number; source: 'generic' | 'off' | 'brand'; rank?: number };
 
-const toProduct = (r: Row): Product => ({ ...r, key: `${r.source}:${r.id}`, code: r.code || '', brand: r.brand || '', qty: r.qty || '' });
+const toProduct = ({ rank, ...r }: Row): Product => ({ ...r, key: `${r.source}:${r.id}`, code: r.code || '', brand: r.brand || '', qty: r.qty || '' });
 
 // Тот же разбор текста, что у сборки базы (db/tools/build.py: norm)
 export function norm(s: string) {
@@ -53,7 +53,7 @@ const ftsQuery = (terms: string[], op: ' ' | ' OR ') => terms.map((w) => `"${w.r
 
 const SQL = `SELECT p.*, products_fts.text AS t FROM products_fts JOIN products p ON p.id = products_fts.rowid
      WHERE products_fts MATCH ?
-     ORDER BY p.source != 'generic', bm25(products_fts), length(p.name)
+     ORDER BY p.rank, bm25(products_fts), length(p.name)
      LIMIT ?`;
 
 export async function searchProducts(db: SQLiteDatabase, q: string, limit = 60): Promise<Product[]> {
@@ -62,7 +62,7 @@ export async function searchProducts(db: SQLiteDatabase, q: string, limit = 60):
   if (isBarcode(s)) return byCode(db, s);
   const terms = [...new Set(s.split(' ').map(stem))];
   const own = userDb.searchCustom(terms.join(' '));
-  // сначала продукты без марки, потом товары, внутри по точности совпадения
+  // главный продукт («мука» - пшеничная в/с), без марки, с маркой, товары без марки
   const rows = await db.getAllAsync<Row & { t: string }>(SQL, [ftsQuery(terms, ' '), limit]);
   // Все слова сразу нашлись мало где: добавляем похожие, где совпало больше слов из запроса
   const main = terms.filter((w) => !STOP.has(w));

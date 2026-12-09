@@ -3,15 +3,20 @@
 
 Источники:
   db/src/generic.csv    продукты без марки (средние значения таблиц состава)
+  db/src/brands.csv     товары с марками, которых нет в Open Food Facts (цифры с упаковки)
   выгрузка Open Food Facts (лицензия ODbL): полный CSV
   https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
   или папка страниц от tools/off_fetch.py
+  или db/products.csv прошлой сборки: товары Open Food Facts берутся из него, остальное из db/src
 
 Результат:
   assets/products.db    база, которая едет в приложение: products, поиск products_fts, meta
   db/products.csv       то же одной таблицей
 
-    python3 db/tools/build.py <en.openfoodfacts.org.products.csv.gz или папка страниц>
+    python3 db/tools/build.py <en.openfoodfacts.org.products.csv.gz, папка страниц или db/products.csv>
+
+Порядок в поиске (поле rank): 0 главный продукт без марки («мука» - пшеничная высшего сорта),
+1 остальные без марки, 2 товары с маркой, 3 товары без марки.
 """
 import csv
 import glob
@@ -121,10 +126,35 @@ def generic():
             line = line.strip()
             if not line or line.startswith('#'):
                 continue
-            name, syn, cat, kcal, p, fat, c = line.split(';')
+            name, syn, cat, kcal, p, fat, c, *main = line.split(';')
             out.append(dict(code='', name=name, brand='', qty='', cat=cat, kcal=float(kcal), p=float(p),
-                            f=float(fat), c=float(c), source='generic', syn=syn.replace(',', ' ')))
+                            f=float(fat), c=float(c), source='generic', syn=syn.replace(',', ' '),
+                            rank=0 if main == ['1'] else 1))
     return out
+
+
+def brands():
+    out = []
+    with open(os.path.join(ROOT, 'src', 'brands.csv'), encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            name, brand, qty, cat, kcal, p, fat, c, code, syn = line.split(';')
+            assert sane(float(kcal), float(p), float(fat), float(c)), line
+            out.append(dict(code=code, name=name, brand=brand, qty=qty, cat=cat, kcal=float(kcal), p=float(p),
+                            f=float(fat), c=float(c), source='brand', syn=syn.replace(',', ' '), rank=2))
+    return out
+
+
+def previous(path):
+    """Товары Open Food Facts из db/products.csv прошлой сборки: пересобрать базу без выгрузки на 1,6 ГБ."""
+    with open(path, encoding='utf-8', newline='') as f:
+        rows = [dict(r, kcal=round(float(r['kcal'])), p=float(r['p']), f=float(r['f']), c=float(r['c']), syn='')
+                for r in csv.DictReader(f) if r['source'] == 'off']
+    for r in rows:
+        r['rank'] = 2 if r['brand'] else 3
+    return rows, len(rows)
 
 
 def category(tags, name=''):
@@ -187,7 +217,7 @@ def off(src):
         brand = clean((pr.get('brands') or '').split(',')[0])
         seen[code] = dict(code=code, name=name, brand=brand, qty=clean(pr.get('quantity')),
                           cat=category(tags(pr.get('categories_tags')), name), kcal=round(kcal), p=round(p, 1),
-                          f=round(fat, 1), c=round(c, 1), source='off', syn='',
+                          f=round(fat, 1), c=round(c, 1), source='off', syn='', rank=2 if brand else 3,
                           local=local, mod=int(num(pr.get('last_modified_t')) or 0))
     # один и тот же товар часто заведён под несколькими штрихкодами: оставляю свежую карточку
     best = {}
@@ -211,7 +241,8 @@ def write(rows, meta):
             qty TEXT,             -- вес или объём упаковки как на этикетке
             cat TEXT,
             kcal REAL, p REAL, f REAL, c REAL,  -- на 100 г
-            source TEXT           -- generic: без марки, off: Open Food Facts
+            source TEXT,          -- generic: без марки, off: Open Food Facts, brand: db/src/brands.csv
+            rank INTEGER          -- порядок в поиске: 0 главный без марки, 1 без марки, 2 с маркой, 3 товар без марки
         );
         CREATE INDEX products_code ON products(code);
         CREATE VIRTUAL TABLE products_fts USING fts5(text, tokenize="unicode61 tokenchars '.'");
@@ -219,8 +250,8 @@ def write(rows, meta):
     ''')
     db.executemany('INSERT INTO meta VALUES (?,?)', [(k, str(v)) for k, v in meta.items()])
     for i, r in enumerate(rows, 1):
-        db.execute('INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                   (i, r['code'], r['name'], r['brand'], r['qty'], r['cat'], r['kcal'], r['p'], r['f'], r['c'], r['source']))
+        db.execute('INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                   (i, r['code'], r['name'], r['brand'], r['qty'], r['cat'], r['kcal'], r['p'], r['f'], r['c'], r['source'], r['rank']))
         db.execute('INSERT INTO products_fts(rowid, text) VALUES (?,?)',
                    (i, norm(' '.join([r['name'], r['brand'], r['syn']]))))
     db.commit()
@@ -237,15 +268,19 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)  # без выгрузки Open Food Facts база затёрлась бы одними продуктами без марки
     g = generic()
-    o, raw = off(sys.argv[1])
-    version = datetime.date.today().isoformat()
-    write(g + o, {'version': version, 'generic': len(g), 'off': len(o)})
+    b = brands()
+    src = sys.argv[1]
+    o, raw = previous(src) if src.endswith('.csv') else off(src)
+    now = datetime.datetime.now()
+    write(g + o + b, {'version': now.date().isoformat(), 'generic': len(g), 'off': len(b) + len(o)})
+    # время в имени файла: база, собранная второй раз за день, тоже доедет до телефонов
+    version = now.strftime('%Y-%m-%d-%H%M')
     # приложение копирует базу в файл с этой версией в имени, поэтому новая база доедет до телефонов с обновлением
     with open(os.path.join(ROOT, '..', 'src', 'productsVersion.ts'), 'w', encoding='utf-8') as f:
         f.write(f"// Пишется db/tools/build.py при сборке базы\nexport const PRODUCTS_VERSION = '{version}';\n")
-    print(f'без марки: {len(g)}')
+    print(f'без марки: {len(g)}, с маркой из brands.csv: {len(b)}')
     print(f'Open Food Facts: {raw} годных карточек, после склейки дублей {len(o)}')
-    print(f'всего: {len(g) + len(o)}')
+    print(f'всего: {len(g) + len(b) + len(o)}')
 
 
 if __name__ == '__main__':

@@ -21,11 +21,11 @@ def search(db, q, limit=20):
     if not words:
         return []
     match = ' '.join(f'"{w}"*' for w in words)
-    # сначала продукты без марки, потом товары, внутри по точности совпадения
+    # главный продукт, без марки, с маркой, товары без марки; внутри по точности совпадения
     return db.execute('''
         SELECT p.* FROM products_fts JOIN products p ON p.id = products_fts.rowid
         WHERE products_fts MATCH ?
-        ORDER BY p.source != 'generic', bm25(products_fts), length(p.name)
+        ORDER BY p.rank, bm25(products_fts), length(p.name)
         LIMIT ?''', (match, limit)).fetchall()
 
 
