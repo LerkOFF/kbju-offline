@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { DEFAULT_NORM, norm as calcNorm, Profile, validProfile } from '../calc';
 import { dayKey, dayLabel, fmt, MEALS, shiftDay } from '../format';
 import { useNav } from '../nav';
 import { useTheme } from '../theme';
@@ -12,9 +11,8 @@ export function Diary() {
   const nav = useNav();
   const { day } = nav;
   const entries = useMemo(() => userDb.entries(day), [day, nav.version]);
-  const profile = useMemo(() => userDb.get<Partial<Profile>>('profile', {}), [nav.version]);
-  const n = validProfile(profile) ? calcNorm(profile) : DEFAULT_NORM;
-  const hasProfile = validProfile(profile);
+  const { n, kind } = useMemo(() => userDb.norm(), [nav.version]);
+  const hasProfile = kind !== 'default';
 
   const total = entries.reduce(
     (s, e) => {
@@ -53,7 +51,7 @@ export function Diary() {
         </Row>
         {!hasProfile && (
           <Pressable onPress={() => nav.setTab('profile')}>
-            <Muted style={{ color: t.accent, fontWeight: '700' }}>Норма {fmt(n.kcal)} ккал взята для примера. Рассчитать свою →</Muted>
+            <Muted style={{ color: t.accent, fontWeight: '700' }}>Норма {fmt(n.kcal)} ккал взята для примера. Рассчитать или задать свою →</Muted>
           </Pressable>
         )}
       </Card>

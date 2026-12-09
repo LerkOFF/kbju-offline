@@ -79,3 +79,16 @@ export function validProfile(p: Partial<Profile>): p is Profile {
     !!p.activity && !!p.goal
   );
 }
+
+// Норма, которую человек задал сам. Б/Ж/У необязательны: недостающие делим от калорий
+// (белки 25%, жиры 30%, остальное углеводы), уже заданные вычитаем
+export type ManualNorm = { kcal: number; p?: number; f?: number; c?: number };
+
+export const validManual = (m: Partial<ManualNorm>) => !!m.kcal && m.kcal >= 800 && m.kcal <= 6000 && [m.p, m.f, m.c].every((x) => x === undefined || (x >= 0 && x <= 600));
+
+export function manualNorm(m: ManualNorm): Norm {
+  const p = m.p ?? Math.round((m.kcal * 0.25) / 4);
+  const f = m.f ?? Math.round((m.kcal * 0.3) / 9);
+  const c = m.c ?? Math.max(0, Math.round((m.kcal - p * 4 - f * 9) / 4));
+  return { kcal: Math.round(m.kcal), p, f, c, bmr: 0, tdee: 0, floored: false };
+}

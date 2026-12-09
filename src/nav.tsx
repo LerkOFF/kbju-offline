@@ -10,7 +10,10 @@ export type Route =
   | { name: 'add'; day: string; meal: Meal }
   | { name: 'grams'; day: string; meal: Meal; product: Product; entry?: Entry }
   | { name: 'scan'; day: string; meal: Meal }
-  | { name: 'custom'; day: string; meal: Meal; code?: string; draft?: string };
+  | { name: 'custom'; day: string; meal: Meal; code?: string; draft?: string; id?: number; back?: boolean }
+  | { name: 'recipe'; day: string; meal: Meal; draft?: string; id?: number; back?: boolean }
+  | { name: 'create'; day: string; meal: Meal; draft?: string; back?: boolean }
+  | { name: 'mine'; day: string; meal: Meal };
 
 export type Nav = {
   tab: Tab;

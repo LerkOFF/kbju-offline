@@ -151,7 +151,7 @@ export function Macros({ p, f, c, style }: { p: number; f: number; c: number; st
 }
 
 // Иконки линиями, чтобы не тянуть шрифт иконок
-export type IconName = 'book' | 'search' | 'user' | 'plus' | 'left' | 'right' | 'scan' | 'close' | 'trash' | 'edit' | 'check' | 'flash';
+export type IconName = 'book' | 'search' | 'user' | 'plus' | 'left' | 'right' | 'scan' | 'close' | 'trash' | 'edit' | 'check' | 'flash' | 'pot' | 'tag';
 
 const PATHS: Record<IconName, string> = {
   book: 'M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h6',
@@ -166,6 +166,8 @@ const PATHS: Record<IconName, string> = {
   edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
   check: 'M5 12l5 5 9-10',
   flash: 'M13 3L5 14h6l-1 7 8-11h-6z',
+  pot: 'M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM2 10h2M20 10h2M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2',
+  tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01',
 };
 
 export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color: string }) {

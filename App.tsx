@@ -8,10 +8,13 @@ import { dayKey } from './src/format';
 import { Nav, NavProvider, Route, Tab } from './src/nav';
 import { PRODUCTS_VERSION } from './src/productsVersion';
 import { AddFood } from './src/screens/AddFood';
+import { Create } from './src/screens/Create';
 import { CustomProduct } from './src/screens/CustomProduct';
 import { Diary } from './src/screens/Diary';
 import { Grams } from './src/screens/Grams';
+import { Mine } from './src/screens/Mine';
 import { Profile } from './src/screens/Profile';
+import { Recipe } from './src/screens/Recipe';
 import { Scanner } from './src/screens/Scanner';
 import { useTheme } from './src/theme';
 import { Icon, IconName, tap } from './src/ui';
@@ -84,7 +87,10 @@ function Shell() {
   if (top?.name === 'add') screen = <AddFood key={stack.length} day={top.day} meal={top.meal} />;
   else if (top?.name === 'grams') screen = <Grams key={stack.length} day={top.day} meal={top.meal} product={top.product} entry={top.entry} />;
   else if (top?.name === 'scan') screen = <Scanner key={stack.length} day={top.day} meal={top.meal} />;
-  else if (top?.name === 'custom') screen = <CustomProduct key={stack.length} day={top.day} meal={top.meal} code={top.code} draft={top.draft} />;
+  else if (top?.name === 'custom') screen = <CustomProduct key={stack.length} day={top.day} meal={top.meal} code={top.code} draft={top.draft} id={top.id} back={top.back} />;
+  else if (top?.name === 'recipe') screen = <Recipe key={stack.length} day={top.day} meal={top.meal} draft={top.draft} id={top.id} back={top.back} />;
+  else if (top?.name === 'create') screen = <Create key={stack.length} day={top.day} meal={top.meal} draft={top.draft} back={top.back} />;
+  else if (top?.name === 'mine') screen = <Mine key={stack.length} day={top.day} meal={top.meal} />;
   // ключи нужны, чтобы вкладки не делили один ScrollView и его прокрутку
   else if (tab === 'diary') screen = <Diary key="diary" />;
   else if (tab === 'search') screen = <AddFood key="search" day={dayKey()} asTab />;

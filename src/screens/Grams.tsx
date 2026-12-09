@@ -15,6 +15,7 @@ export function Grams({ day, meal: meal0, product: p, entry }: { day: string; me
   const g = parseFloat(grams.replace(',', '.')) || 0;
   const x = ofGrams(p, g);
   const pack = packGrams(p.qty);
+  const portion = p.portion || (p.source === 'custom' ? userDb.customById(Number(p.key.slice(7)))?.portion : undefined);
   const quick = [50, 100, 150, 200, 250, ...(pack && ![50, 100, 150, 200, 250].includes(pack) ? [pack] : [])];
 
   const save = () => {
@@ -44,6 +45,14 @@ export function Grams({ day, meal: meal0, product: p, entry }: { day: string; me
       </Card>
       <Card>
         <Field label="Вес, граммы" suffix="г" value={grams} onChangeText={setGrams} keyboardType="decimal-pad" selectTextOnFocus autoFocus={!entry} />
+        {!!portion && (
+          <Chips>
+            {[0.5, 1, 2].map((k) => {
+              const v = Math.round(portion * k);
+              return <Chip key={k} title={`${k === 0.5 ? '½ порции' : k === 1 ? '1 порция' : '2 порции'} · ${v} г`} on={g === v} onPress={() => setGrams(String(v))} />;
+            })}
+          </Chips>
+        )}
         <Chips>
           {quick.map((v) => (
             <Chip key={v} title={v === pack ? `упаковка ${v} г` : `${v} г`} on={g === v} onPress={() => setGrams(String(v))} />

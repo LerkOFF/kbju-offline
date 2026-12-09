@@ -68,7 +68,13 @@ export function AddFood({ day, meal, asTab }: { day: string; meal?: Meal; asTab?
                 setQ('');
               }} /> : null}
         </View>
-        {asTab && <Muted>Нажмите на продукт, чтобы записать его в «{target}» за сегодня.</Muted>}
+        {!q && (
+          <Row>
+            <Button style={{ flex: 1, minHeight: 46 }} kind="soft" icon="book" title="Мои продукты" onPress={() => nav.push({ name: 'mine', day, meal: target })} />
+            <Button style={{ flex: 1, minHeight: 46 }} kind="soft" icon="plus" title="Создать" onPress={() => nav.push({ name: 'create', day, meal: target })} />
+          </Row>
+        )}
+        {asTab && !q && <Muted>Нажмите на продукт, чтобы записать его в «{target}» за сегодня.</Muted>}
       </View>
       <FlatList
         data={list}
@@ -89,15 +95,17 @@ export function AddFood({ day, meal, asTab }: { day: string; meal?: Meal; asTab?
               <Button
                 kind="soft"
                 icon="plus"
-                title="Свой продукт"
-                onPress={() => nav.push({ name: 'custom', day, meal: target, code: isBarcode(q) ? q.trim() : undefined, draft: isBarcode(q) ? undefined : q.trim() })}
+                title={isBarcode(q) ? 'Свой продукт' : 'Создать продукт или блюдо'}
+                onPress={() =>
+                  nav.push(isBarcode(q) ? { name: 'custom', day, meal: target, code: q.trim() } : { name: 'create', day, meal: target, draft: q.trim() })
+                }
               />
             )}
           </View>
         }
         ListFooterComponent={
           found && found.length ? (
-            <Button style={{ marginTop: 8 }} kind="soft" icon="plus" title="Нет нужного? Свой продукт" onPress={() => nav.push({ name: 'custom', day, meal: target, draft: q.trim() })} />
+            <Button style={{ marginTop: 8 }} kind="soft" icon="plus" title="Нет нужного? Создать" onPress={() => nav.push({ name: 'create', day, meal: target, draft: q.trim() })} />
           ) : undefined
         }
         renderItem={({ item: p }) => (
@@ -110,7 +118,7 @@ export function AddFood({ day, meal, asTab }: { day: string; meal?: Meal; asTab?
                 {p.name}
               </Text>
               <Muted style={{ fontSize: 13 }} numberOfLines={1}>
-                {[p.source === 'custom' ? 'мой продукт' : p.brand || (p.source === 'generic' ? 'без марки' : ''), p.qty].filter(Boolean).join(' · ')}
+                {[p.recipe ? 'моё блюдо' : p.source === 'custom' ? 'мой продукт' : p.brand || (p.source === 'generic' ? 'без марки' : ''), p.qty].filter(Boolean).join(' · ')}
               </Muted>
               <Macros p={p.p} f={p.f} c={p.c} />
             </View>

@@ -15,6 +15,8 @@ export type Product = {
   p: number;
   f: number;
   c: number;
+  recipe?: boolean; // своё блюдо из ингредиентов
+  portion?: number; // вес порции, г, если у блюда указаны порции
 };
 
 type Row = Omit<Product, 'key' | 'source'> & { id: number; source: 'generic' | 'off' };
