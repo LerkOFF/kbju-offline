@@ -26,6 +26,8 @@ export type Nav = {
   setDay: (d: string) => void;
   version: number; // растёт после каждой правки дневника, экраны перечитывают данные
   bump: () => void;
+  // короткое сообщение внизу, по желанию с действием «Вернуть»
+  toast: (text: string, action?: { title: string; run: () => void }) => void;
 };
 
 export const NavContext = createContext<Nav | null>(null);

@@ -2,20 +2,20 @@
   "expo": {
     "name": "КБЖУ.Оффлайн",
     "slug": "kbju-offline",
-    "version": "1.1.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#e9f0eb",
+    "backgroundColor": "#fff6f8",
     "ios": {
       "bundleIdentifier": "online.kbju.offline",
       "supportsTablet": false
     },
     "android": {
       "package": "online.kbju.offline",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
-        "backgroundColor": "#0f6e52",
+        "backgroundColor": "#ec4f8b",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -50,10 +50,11 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
-          "backgroundColor": "#0f6e52"
+          "backgroundColor": "#ec4f8b"
         }
       ],
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "expo-font"
     ]
   }
 }

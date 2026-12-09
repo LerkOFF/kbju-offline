@@ -147,17 +147,33 @@ export const userDb = {
   entries(day: string): Entry[] {
     return db.getAllSync<Entry>('SELECT * FROM entries WHERE day = ? ORDER BY created', [day]).map((e) => ({ ...e, code: e.code || '', brand: e.brand || '' }));
   },
-  addEntry(day: string, meal: Meal, pr: Product, grams: number) {
-    db.runSync(
+  addEntry(day: string, meal: Meal, pr: Product, grams: number): number {
+    return db.runSync(
       'INSERT INTO entries(day, meal, product_key, code, name, brand, grams, kcal, p, f, c, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
       [day, meal, pr.key, pr.code, pr.name, pr.brand, grams, pr.kcal, pr.p, pr.f, pr.c, Date.now()]
-    );
+    ).lastInsertRowId;
   },
   updateEntry(id: number, meal: Meal, grams: number) {
     db.runSync('UPDATE entries SET meal = ?, grams = ? WHERE id = ?', [meal, grams, id]);
   },
   deleteEntry(id: number) {
     db.runSync('DELETE FROM entries WHERE id = ?', [id]);
+  },
+  // вернуть удалённую запись как была: тот же id и время, порядок в дне не меняется
+  restoreEntry(e: Entry) {
+    db.runSync(
+      'INSERT OR REPLACE INTO entries(id, day, meal, product_key, code, name, brand, grams, kcal, p, f, c, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      [e.id, e.day, e.meal, e.product_key, e.code, e.name, e.brand, e.grams, e.kcal, e.p, e.f, e.c, e.created]
+    );
+  },
+  moveEntry(id: number, meal: Meal) {
+    db.runSync('UPDATE entries SET meal = ? WHERE id = ?', [meal, id]);
+  },
+  copyEntry(e: Entry): number {
+    return db.runSync(
+      'INSERT INTO entries(day, meal, product_key, code, name, brand, grams, kcal, p, f, c, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+      [e.day, e.meal, e.product_key, e.code, e.name, e.brand, e.grams, e.kcal, e.p, e.f, e.c, Date.now()]
+    ).lastInsertRowId;
   },
   // Недавние продукты для пустого поиска: последний снимок каждого продукта
   recent(limit = 30): Product[] {
@@ -183,6 +199,11 @@ export const userDb = {
       });
   },
   // Дни, в которые что-то записано, с суммой калорий: для истории
+  // калории по дням за промежуток, для точек в полоске недели
+  daysBetween(from: string, to: string): Record<string, number> {
+    const rows = db.getAllSync<{ day: string; kcal: number }>('SELECT day, SUM(kcal * grams / 100) AS kcal FROM entries WHERE day BETWEEN ? AND ? GROUP BY day', [from, to]);
+    return Object.fromEntries(rows.map((r) => [r.day, r.kcal]));
+  },
   days(limit = 60): { day: string; kcal: number }[] {
     return db.getAllSync('SELECT day, SUM(kcal * grams / 100) AS kcal FROM entries GROUP BY day ORDER BY day DESC LIMIT ?', [limit]);
   },

@@ -1,39 +1,37 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '../text';
 import type { Meal } from '../format';
 import { useNav } from '../nav';
-import { useTheme } from '../theme';
-import { Icon, IconButton, IconName, Muted, Row, tap } from '../ui';
+import { radius, shadow, useTheme } from '../theme';
+import { Header, Icon, IconName, Muted, Press, tap } from '../ui';
 
 // Что создать: продукт с этикетки или своё блюдо из ингредиентов
 export function Create({ day, meal, draft, back }: { day: string; meal: Meal; draft?: string; back?: boolean }) {
   const t = useTheme();
   const nav = useNav();
   const Item = ({ icon, title, text, onPress }: { icon: IconName; title: string; text: string; onPress: () => void }) => (
-    <Pressable
+    <Press
       accessibilityRole="button"
       onPress={() => {
         tap();
         onPress();
       }}
-      style={({ pressed }) => ({ backgroundColor: t.surface, borderRadius: 20, padding: 18, flexDirection: 'row', gap: 14, alignItems: 'center', opacity: pressed ? 0.75 : 1 })}
+      style={[{ backgroundColor: t.surface, borderRadius: radius.card, padding: 18, flexDirection: 'row', gap: 14, alignItems: 'center' }, shadow(t, 0.8)]}
     >
-      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.accent2, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} color={t.accent} />
+      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: icon === 'pot' ? t.accent2 : t.lav2, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} color={icon === 'pot' ? t.accent : t.lav} size={28} />
       </View>
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={{ color: t.ink, fontSize: 17, fontWeight: '700' }}>{title}</Text>
+        <Text style={{ color: t.ink, fontSize: 18, fontWeight: '900' }}>{title}</Text>
         <Muted style={{ fontSize: 13.5 }}>{text}</Muted>
       </View>
       <Icon name="right" color={t.muted} size={20} />
-    </Pressable>
+    </Press>
   );
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
-      <Row style={{ alignItems: 'center' }}>
-        <IconButton name="left" label="Назад" onPress={nav.pop} />
-        <Text style={{ color: t.ink, fontSize: 20, fontWeight: '800', flex: 1 }}>Создать</Text>
-      </Row>
+      <Header title="Создать" sub="То, чего нет в базе" onBack={nav.pop} />
       <Item
         icon="pot"
         title="Своё блюдо"

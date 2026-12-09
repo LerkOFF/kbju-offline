@@ -1,13 +1,14 @@
 import Constants from 'expo-constants';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../text';
 import { ACTIVITY, GOALS, Goal, ManualNorm, manualNorm, norm as calcNorm, Norm, PACE, Profile as P, Sex, validManual, validProfile } from '../calc';
 import { fmt } from '../format';
 import { useNav } from '../nav';
 import { productsInfo } from '../products';
 import { useTheme } from '../theme';
-import { Button, Card, Chip, Chips, Field, H1, H2, Muted, Row, tap } from '../ui';
+import { Button, Card, Chip, Chips, Field, GradientCard, H1, H2, Muted, Row, Segmented, tap } from '../ui';
 import { userDb } from '../userDb';
 
 const toNum = (s: string) => parseFloat(s.replace(',', '.')) || 0;
@@ -70,34 +71,41 @@ export function Profile() {
   };
 
   const Result = ({ x, title, note }: { x: Norm; title: string; note: string }) => (
-    <Card style={{ backgroundColor: t.accent }}>
-      <Text style={{ color: t.accentInk, opacity: 0.85, fontSize: 14 }}>{title}</Text>
-      <Text style={{ color: t.accentInk, fontSize: 40, fontWeight: '800' }}>{fmt(x.kcal)} ккал</Text>
-      <Row style={{ justifyContent: 'space-between' }}>
+    <GradientCard style={{ gap: 10 }}>
+      <Text style={{ color: t.heroInk, opacity: 0.75, fontSize: 14, fontWeight: '700' }}>{title}</Text>
+      <Text style={{ color: t.heroInk, fontSize: 42, fontWeight: '900', letterSpacing: -1 }}>{fmt(x.kcal)} ккал</Text>
+      <Row style={{ gap: 8 }}>
         {[
-          ['Белки', x.p],
-          ['Жиры', x.f],
-          ['Углеводы', x.c],
-        ].map(([l, v]) => (
-          <View key={l as string}>
-            <Text style={{ color: t.accentInk, fontSize: 22, fontWeight: '800' }}>{fmt(v as number)} г</Text>
-            <Text style={{ color: t.accentInk, opacity: 0.85, fontSize: 13 }}>{l}</Text>
+          ['Белки', x.p, t.prot],
+          ['Жиры', x.f, t.fat],
+          ['Углеводы', x.c, t.carb],
+        ].map(([l, v, c]) => (
+          <View key={l as string} style={{ flex: 1, backgroundColor: t.surface + 'b8', borderRadius: 18, paddingVertical: 10, alignItems: 'center' }}>
+            <Text style={{ color: c as string, fontSize: 22, fontWeight: '900' }}>{fmt(v as number)} г</Text>
+            <Text style={{ color: t.heroInk, opacity: 0.7, fontSize: 13, fontWeight: '700' }}>{l}</Text>
           </View>
         ))}
       </Row>
-      <Text style={{ color: t.accentInk, opacity: 0.85, fontSize: 13 }}>{note}</Text>
-    </Card>
+      <Text style={{ color: t.heroInk, opacity: 0.75, fontSize: 13, fontWeight: '600' }}>{note}</Text>
+    </GradientCard>
   );
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
-      <H1>Норма</H1>
+    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 130 }}>
+      <View>
+        <H1>Норма</H1>
+        <Muted style={{ fontWeight: '600' }}>Сколько калорий и БЖУ вам нужно в день</Muted>
+      </View>
       <Card>
-        <Muted>Как задать норму</Muted>
-        <Chips>
-          <Chip title="Рассчитать" on={mode === 'calc'} onPress={() => setMode('calc')} />
-          <Chip title="Задать самому" on={mode === 'manual'} onPress={() => setMode('manual')} />
-        </Chips>
+        <Segmented
+          label="Как задать норму"
+          items={[
+            { id: 'calc', title: 'Рассчитать' },
+            { id: 'manual', title: 'Задать самой' },
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
         <Muted style={{ fontSize: 13.5 }}>
           {mode === 'calc'
             ? 'По полу, возрасту, росту, весу, активности и цели.'
@@ -132,10 +140,15 @@ export function Profile() {
         <>
           <Card>
             <Muted>Пол</Muted>
-            <Chips>
-              <Chip title="Мужской" on={sex === 'm'} onPress={() => setSex('m')} />
-              <Chip title="Женский" on={sex === 'f'} onPress={() => setSex('f')} />
-            </Chips>
+            <Segmented
+              label="Пол"
+              items={[
+                { id: 'f', title: 'Женский' },
+                { id: 'm', title: 'Мужской' },
+              ]}
+              value={sex}
+              onChange={setSex}
+            />
             <Row>
               <Field label="Возраст" suffix="лет" value={age} onChangeText={setAge} keyboardType="number-pad" />
               <Field label="Рост" suffix="см" value={height} onChangeText={setHeight} keyboardType="number-pad" />

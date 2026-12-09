@@ -1,10 +1,13 @@
+import { Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black, useFonts } from '@expo-google-fonts/nunito';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, Text, View } from 'react-native';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Pressable, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeInDown, FadeInRight, FadeOutDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dayKey } from './src/format';
+import { dayKey, mealByTime } from './src/format';
 import { Nav, NavProvider, Route, Tab } from './src/nav';
 import { PRODUCTS_VERSION } from './src/productsVersion';
 import { AddFood } from './src/screens/AddFood';
@@ -16,13 +19,14 @@ import { Mine } from './src/screens/Mine';
 import { Profile } from './src/screens/Profile';
 import { Recipe } from './src/screens/Recipe';
 import { Scanner } from './src/screens/Scanner';
-import { useTheme } from './src/theme';
-import { Icon, IconName, tap } from './src/ui';
+import { Text } from './src/text';
+import { shadow, useTheme } from './src/theme';
+import { bump, Icon, IconName, Press, tap } from './src/ui';
 
 const TABS: { id: Tab; title: string; icon: IconName }[] = [
   { id: 'diary', title: 'Дневник', icon: 'book' },
   { id: 'search', title: 'Продукты', icon: 'search' },
-  { id: 'profile', title: 'Норма', icon: 'user' },
+  { id: 'profile', title: 'Норма', icon: 'heart' },
 ];
 
 function Loading() {
@@ -30,7 +34,63 @@ function Loading() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg, gap: 12 }}>
       <ActivityIndicator color={t.accent} size="large" />
-      <Text style={{ color: t.muted }}>Готовим базу продуктов…</Text>
+    </View>
+  );
+}
+
+type Toast = { id: number; text: string; action?: { title: string; run: () => void } };
+
+// Плавающее меню-«таблетка»: подсветка переезжает под выбранную вкладку
+function TabBar({ tab, onTab, onPlus }: { tab: Tab; onTab: (t: Tab) => void; onPlus: () => void }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const [w, setW] = useState(0);
+  const i = TABS.findIndex((x) => x.id === tab);
+  const cell = w / TABS.length;
+  const x = useSharedValue(0);
+  useEffect(() => {
+    x.value = withSpring(i * cell, { damping: 18, stiffness: 220 });
+  }, [i, cell, x]);
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) + 4, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View
+        onLayout={(e) => setW(e.nativeEvent.layout.width - 14)}
+        style={[{ flex: 1, flexDirection: 'row', backgroundColor: t.glass, borderRadius: 34, padding: 6, height: 68, borderWidth: 1, borderColor: t.line }, shadow(t, 1.6)]}
+      >
+        {w > 0 && <Animated.View style={[{ position: 'absolute', top: 6, bottom: 6, left: 6, width: cell, borderRadius: 28, backgroundColor: t.accent2 }, pill]} />}
+        {TABS.map((it) => {
+          const on = tab === it.id;
+          return (
+            <Pressable
+              key={it.id}
+              accessibilityRole="tab"
+              accessibilityLabel={it.title}
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                tap();
+                onTab(it.id);
+              }}
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 }}
+            >
+              <Icon name={it.icon} color={on ? t.accent : t.muted} size={22} width={on ? 2.4 : 2} />
+              <Text style={{ color: on ? t.accent : t.muted, fontSize: 11.5, fontWeight: on ? '800' : '700' }}>{it.title}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Press
+        accessibilityRole="button"
+        accessibilityLabel="Записать еду"
+        scaleTo={0.88}
+        onPress={() => {
+          bump();
+          onPlus();
+        }}
+        style={[{ width: 68, height: 68, borderRadius: 34, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }, shadow(t, 2)]}
+      >
+        <Icon name="plus" color={t.accentInk} size={30} width={2.6} />
+      </Press>
     </View>
   );
 }
@@ -42,8 +102,16 @@ function Shell() {
   const [stack, setStack] = useState<Route[]>([]);
   const [day, setDay] = useState(dayKey());
   const [version, setVersion] = useState(0);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevDepth = useRef(0);
 
   const pop = useCallback(() => setStack((s) => s.slice(0, -1)), []);
+  const showToast = useCallback((text: string, action?: Toast['action']) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), text, action });
+    toastTimer.current = setTimeout(() => setToast(null), 4500);
+  }, []);
   const nav: Nav = useMemo(
     () => ({
       tab,
@@ -56,8 +124,9 @@ function Shell() {
       setDay,
       version,
       bump: () => setVersion((v) => v + 1),
+      toast: showToast,
     }),
-    [tab, day, version, pop]
+    [tab, day, version, pop, showToast]
   );
 
   useEffect(() => {
@@ -82,49 +151,72 @@ function Shell() {
 
   const top = stack[stack.length - 1];
   const fullScreen = top?.name === 'scan';
+  // вперёд экран въезжает справа, назад и между вкладками просто проявляется
+  const forward = stack.length > prevDepth.current;
+  useEffect(() => {
+    prevDepth.current = stack.length;
+  }, [stack.length]);
 
   let screen: React.ReactNode;
-  if (top?.name === 'add') screen = <AddFood key={stack.length} day={top.day} meal={top.meal} />;
-  else if (top?.name === 'grams') screen = <Grams key={stack.length} day={top.day} meal={top.meal} product={top.product} entry={top.entry} />;
-  else if (top?.name === 'scan') screen = <Scanner key={stack.length} day={top.day} meal={top.meal} />;
-  else if (top?.name === 'custom') screen = <CustomProduct key={stack.length} day={top.day} meal={top.meal} code={top.code} draft={top.draft} id={top.id} back={top.back} />;
-  else if (top?.name === 'recipe') screen = <Recipe key={stack.length} day={top.day} meal={top.meal} draft={top.draft} id={top.id} back={top.back} />;
-  else if (top?.name === 'create') screen = <Create key={stack.length} day={top.day} meal={top.meal} draft={top.draft} back={top.back} />;
-  else if (top?.name === 'mine') screen = <Mine key={stack.length} day={top.day} meal={top.meal} />;
-  // ключи нужны, чтобы вкладки не делили один ScrollView и его прокрутку
-  else if (tab === 'diary') screen = <Diary key="diary" />;
-  else if (tab === 'search') screen = <AddFood key="search" day={dayKey()} asTab />;
-  else screen = <Profile key="profile" />;
+  if (top?.name === 'add') screen = <AddFood day={top.day} meal={top.meal} />;
+  else if (top?.name === 'grams') screen = <Grams day={top.day} meal={top.meal} product={top.product} entry={top.entry} />;
+  else if (top?.name === 'scan') screen = <Scanner day={top.day} meal={top.meal} />;
+  else if (top?.name === 'custom') screen = <CustomProduct day={top.day} meal={top.meal} code={top.code} draft={top.draft} id={top.id} back={top.back} />;
+  else if (top?.name === 'recipe') screen = <Recipe day={top.day} meal={top.meal} draft={top.draft} id={top.id} back={top.back} />;
+  else if (top?.name === 'create') screen = <Create day={top.day} meal={top.meal} draft={top.draft} back={top.back} />;
+  else if (top?.name === 'mine') screen = <Mine day={top.day} meal={top.meal} />;
+  else if (tab === 'diary') screen = <Diary />;
+  else if (tab === 'search') screen = <AddFood day={dayKey()} asTab />;
+  else screen = <Profile />;
+  // ключ на каждый экран: у вкладок своя прокрутка, у экрана в стеке своё состояние
+  const key = top ? `s${stack.length}-${top.name}` : tab;
 
   return (
     <NavProvider value={nav}>
       <StatusBar style={fullScreen ? 'light' : 'auto'} />
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: fullScreen ? 0 : insets.top }}>
-        <View style={{ flex: 1 }}>{screen}</View>
+        <Animated.View key={key} entering={top && forward ? FadeInRight.duration(240) : FadeIn.duration(200)} style={{ flex: 1 }}>
+          {screen}
+        </Animated.View>
         {!top && (
-          <View style={{ flexDirection: 'row', backgroundColor: t.surface, borderTopWidth: 1, borderTopColor: t.line, paddingBottom: insets.bottom }}>
-            {TABS.map((x) => {
-              const on = tab === x.id;
-              return (
-                <Pressable
-                  key={x.id}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    tap();
-                    setTab(x.id);
-                    if (x.id === 'diary') setDay(dayKey());
-                  }}
-                  style={{ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 8, gap: 3 }}
-                >
-                  <View style={{ paddingHorizontal: 18, paddingVertical: 4, borderRadius: 16, backgroundColor: on ? t.accent2 : 'transparent' }}>
-                    <Icon name={x.icon} color={on ? t.accent : t.muted} size={22} />
-                  </View>
-                  <Text style={{ color: on ? t.accent : t.muted, fontSize: 12.5, fontWeight: on ? '700' : '500' }}>{x.title}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <TabBar
+            tab={tab}
+            onTab={(x) => {
+              setTab(x);
+              if (x === 'diary') setDay(dayKey());
+            }}
+            onPlus={() => {
+              const d = tab === 'diary' ? day : dayKey();
+              setStack([{ name: 'add', day: d, meal: mealByTime() }]);
+            }}
+          />
+        )}
+        {toast && (
+          <Animated.View
+            key={toast.id}
+            entering={FadeInDown.springify().damping(16)}
+            exiting={FadeOutDown.duration(180)}
+            style={[
+              { position: 'absolute', left: 16, right: 16, bottom: (top ? 16 : 96) + Math.max(insets.bottom, 12), backgroundColor: t.ink, borderRadius: 22, paddingLeft: 18, paddingRight: 8, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10 },
+              shadow(t, 1.5),
+            ]}
+          >
+            <Text style={{ color: t.bg, fontSize: 15, fontWeight: '700', flex: 1 }}>{toast.text}</Text>
+            {toast.action && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  tap();
+                  toast.action?.run();
+                  setToast(null);
+                }}
+                style={{ paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: t.accent, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+              >
+                <Icon name="undo" color={t.accentInk} size={17} />
+                <Text style={{ color: t.accentInk, fontSize: 14.5, fontWeight: '800' }}>{toast.action.title}</Text>
+              </Pressable>
+            )}
+          </Animated.View>
         )}
       </View>
     </NavProvider>
@@ -132,14 +224,21 @@ function Shell() {
 }
 
 export default function App() {
+  const [fonts] = useFonts({ Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
   return (
-    <SafeAreaProvider>
-      <Suspense fallback={<Loading />}>
-        {/* Имя файла с версией базы: новая версия приложения скопирует свежую базу, старая останется нетронутой до удаления */}
-        <SQLiteProvider databaseName={`products-${PRODUCTS_VERSION}.db`} assetSource={{ assetId: require('./assets/products.db') }} useSuspense>
-          <Shell />
-        </SQLiteProvider>
-      </Suspense>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        {!fonts ? (
+          <Loading />
+        ) : (
+          <Suspense fallback={<Loading />}>
+            {/* Имя файла с версией базы: новая версия приложения скопирует свежую базу, старая останется нетронутой до удаления */}
+            <SQLiteProvider databaseName={`products-${PRODUCTS_VERSION}.db`} assetSource={{ assetId: require('./assets/products.db') }} useSuspense>
+              <Shell />
+            </SQLiteProvider>
+          </Suspense>
+        )}
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

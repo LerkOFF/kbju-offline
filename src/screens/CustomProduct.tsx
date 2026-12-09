@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
+import { Text } from '../text';
 import { fmt, Meal } from '../format';
 import { useNav } from '../nav';
 import { norm } from '../products';
 import { useTheme } from '../theme';
-import { Button, Card, Field, IconButton, Muted, Row } from '../ui';
+import { Button, Card, Field, Header, Muted, Row } from '../ui';
 import { userDb } from '../userDb';
 
 const num = (s: string) => parseFloat(s.replace(',', '.'));
@@ -58,10 +59,7 @@ export function CustomProduct({ day, meal, code: code0, draft: name0, id, back }
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
-      <Row style={{ alignItems: 'center' }}>
-        <IconButton name="left" label="Назад" onPress={nav.pop} />
-        <Text style={{ color: t.ink, fontSize: 20, fontWeight: '800', flex: 1 }}>{id ? 'Мой продукт' : 'Свой продукт'}</Text>
-      </Row>
+      <Header title={id ? 'Мой продукт' : 'Свой продукт'} onBack={nav.pop} />
       {id ? null : code ? (
         <Muted>
           Штрихкода {code} нет в базе. Перепишите данные с этикетки, в следующий раз продукт найдётся по этому штрихкоду.

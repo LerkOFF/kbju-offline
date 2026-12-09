@@ -1,11 +1,12 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../text';
 import { fmt, Meal } from '../format';
 import { useNav } from '../nav';
 import { norm, Product, searchProducts } from '../products';
 import { radius, useTheme } from '../theme';
-import { Button, Card, Field, Icon, IconButton, Macros, Muted, Row, tap } from '../ui';
+import { Button, Card, Field, Header, Icon, IconButton, Macros, Muted, Row, SwipeRow, tap } from '../ui';
 import { ofGrams, RecipeItem, recipeTotals, userDb } from '../userDb';
 
 const num = (s: string) => parseFloat(s.replace(',', '.'));
@@ -92,10 +93,7 @@ export function Recipe({ day, meal, draft, id, back }: { day: string; meal: Meal
 
   return (
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
-      <Row style={{ alignItems: 'center' }}>
-        <IconButton name="left" label="Назад" onPress={nav.pop} />
-        <Text style={{ color: t.ink, fontSize: 20, fontWeight: '800', flex: 1 }}>{id ? 'Моё блюдо' : 'Новое блюдо'}</Text>
-      </Row>
+      <Header title={id ? 'Моё блюдо' : 'Новое блюдо'} onBack={nav.pop} />
 
       <Card>
         <Field label="Название" value={name} onChangeText={setName} placeholder="Например, пирог с яблоками" />
@@ -103,14 +101,15 @@ export function Recipe({ day, meal, draft, id, back }: { day: string; meal: Meal
 
       <Card style={{ gap: 10 }}>
         <Row style={{ alignItems: 'center' }}>
-          <Text style={{ color: t.ink, fontSize: 17, fontWeight: '700', flex: 1 }}>Ингредиенты</Text>
+          <Text style={{ color: t.ink, fontSize: 18, fontWeight: '900', flex: 1 }}>Ингредиенты</Text>
           {!!items.length && <Muted>{fmt(tot.raw)} г · {fmt(tot.total.kcal)} ккал</Muted>}
         </Row>
         {!items.length && !adding && <Muted>Добавьте всё, что положили: муку, яйца, масло, сахар, начинку.</Muted>}
         {items.map((i, k) => {
           const g = num(i.g) || 0;
           return (
-            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: k ? 1 : 0, borderTopColor: t.line }}>
+            <SwipeRow key={`${i.product_key}-${k}`} right={{ icon: 'trash', title: 'Убрать', color: t.danger, onAction: () => remove(k) }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, paddingLeft: 14, borderRadius: radius.row, backgroundColor: t.bg }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ color: t.ink, fontSize: 15, fontWeight: '600' }} numberOfLines={2}>
                   {i.name}
@@ -119,19 +118,20 @@ export function Recipe({ day, meal, draft, id, back }: { day: string; meal: Meal
                   {[i.brand, `${fmt(ofGrams(i, g).kcal)} ккал`].filter(Boolean).join(' · ')}
                 </Muted>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.surface2, borderRadius: 12, borderWidth: 1, borderColor: g > 0 ? t.line : t.danger, paddingHorizontal: 10, width: 96 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.surface, borderRadius: 14, borderWidth: 1.5, borderColor: g > 0 ? 'transparent' : t.danger, paddingHorizontal: 10, width: 92 }}>
                 <TextInput
                   accessibilityLabel={`Вес: ${i.name}`}
                   value={i.g}
                   onChangeText={(v) => setG(k, v)}
                   keyboardType="decimal-pad"
                   selectTextOnFocus
-                  style={{ flex: 1, color: t.ink, fontSize: 16, minHeight: 42, textAlign: 'right' }}
+                  style={{ flex: 1, color: t.ink, fontSize: 16, fontWeight: '800', minHeight: 42, textAlign: 'right' }}
                 />
                 <Text style={{ color: t.muted, marginLeft: 4 }}>г</Text>
               </View>
-              <IconButton name="close" label={`Убрать ${i.name}`} onPress={() => remove(k)} />
+              <IconButton name="close" label={`Убрать ${i.name}`} size={38} bg={t.surface} onPress={() => remove(k)} />
             </View>
+            </SwipeRow>
           );
         })}
 
