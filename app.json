@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "КБЖУ.Оффлайн",
+    "slug": "kbju-offline",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#e9f0eb",
+    "ios": {
+      "bundleIdentifier": "online.kbju.offline",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "online.kbju.offline",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0f6e52",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-sqlite",
+        {
+          "enableFTS": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Камера нужна, чтобы прочитать штрихкод на упаковке.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#0f6e52"
+        }
+      ]
+    ]
+  }
+}
